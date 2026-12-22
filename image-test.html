@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOMA · مختبر الصور</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#E7E1D4;
+    --sheet:#FBF7EE;
+    --ink:#1A2E35;
+    --olive:#6E8B5A;
+    --olive-dark:#5C7649;
+    --line:#DAD2C0;
+    --muted:#6B7A72;
+    --red:#B4472F;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    min-height:100%;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    display:flex;
+    justify-content:center;
+    padding:28px 16px 48px;
+  }
+  .wrap{width:100%;max-width:520px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--olive)}
+  h1{font-size:20px;font-weight:700;letter-spacing:.2px}
+  header p{font-size:12px;color:var(--muted);margin-top:2px}
+  .card{
+    background:var(--sheet);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:18px;
+    box-shadow:0 10px 24px rgba(26,46,53,.06);
+  }
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+  textarea{
+    width:100%;
+    min-height:92px;
+    resize:vertical;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+    color:var(--ink);
+    font:inherit;
+    font-size:15px;
+    line-height:1.6;
+    padding:12px 14px;
+    outline:none;
+  }
+  textarea:focus{border-color:var(--olive)}
+  .row{display:flex;align-items:center;gap:12px;margin-top:14px}
+  button{
+    appearance:none;border:0;cursor:pointer;
+    background:var(--olive);color:#fff;
+    font:inherit;font-weight:700;font-size:15px;
+    padding:12px 26px;border-radius:999px;
+    transition:background .15s ease,opacity .15s ease;
+  }
+  button:hover{background:var(--olive-dark)}
+  button:disabled{opacity:.55;cursor:default}
+  .hint{font-size:12px;color:var(--muted)}
+  .spinner{
+    display:none;align-items:center;gap:8px;font-size:13px;color:var(--muted)
+  }
+  .spinner.on{display:flex}
+  .spinner i{
+    width:16px;height:16px;border-radius:50%;
+    border:2px solid var(--line);border-top-color:var(--olive);
+    animation:spin .8s linear infinite;display:inline-block;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{
+    display:none;margin-top:14px;padding:11px 14px;
+    border-radius:12px;background:#FBEDE8;color:var(--red);
+    font-size:13px;line-height:1.6;
+  }
+  .err.on{display:block}
+  .out{margin-top:18px}
+  .out img{
+    display:none;width:100%;height:auto;border-radius:18px;
+    border:1px solid var(--line);background:#fff;
+  }
+  .out img.on{display:block}
+  .meta{margin-top:10px;font-size:12px;color:var(--muted);display:none}
+  .meta.on{display:block}
+  .meta b{color:var(--ink);font-weight:600}
+  .meta span.ltr{unicode-bidi:isolate;display:inline-block;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="dot"></span>
+    <div>
+      <h1>مختبر الصور</h1>
+      <p>توليد صورة من وصف مكتوب · Cloudflare Workers AI</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <label for="prompt">الوصف</label>
+    <textarea id="prompt" placeholder="مثال: قطة كرتونية صغيرة قاعده على ترابيزة خشب، خلفية كريمي، ستايل فلات"></textarea>
+
+    <div class="row">
+      <button id="go" type="button">اعمل صورة</button>
+      <span class="spinner" id="spin"><i></i> بنجهّز الصورة…</span>
+      <span class="hint" id="hint">الوصف بالعربي أو بالإنجليزي، الاتنين شغالين</span>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <div class="out">
+      <img id="img" alt="الصورة اللي اتولدت">
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var API = "https://tom-chat-gemini.tom-salawat.workers.dev/image";
+  var input = document.getElementById("prompt");
+  var go = document.getElementById("go");
+  var spin = document.getElementById("spin");
+  var err = document.getElementById("err");
+  var img = document.getElementById("img");
+  var meta = document.getElementById("meta");
+  var hint = document.getElementById("hint");
+  var busy = false;
+
+  function showErr(msg){
+    err.textContent = msg;
+    err.classList.add("on");
+  }
+  function clearErr(){ err.classList.remove("on"); err.textContent = ""; }
+
+  function setBusy(on){
+    busy = on;
+    go.disabled = on;
+    spin.classList.toggle("on", on);
+    hint.style.display = on ? "none" : "";
+  }
+
+  function generate(){
+    if (busy) return;
+    var text = input.value.trim();
+    if (!text){ showErr("اكتب وصف الأول."); input.focus(); return; }
+    clearErr();
+    setBusy(true);
+    meta.classList.remove("on");
+
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var guard = setTimeout(function(){ if (ctrl) { try { ctrl.abort(); } catch(e){} } }, 60000);
+    var started = Date.now();
+
+    fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: text }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      return r.json().then(function(j){ return { ok: r.ok, status: r.status, body: j }; });
+    }).then(function(res){
+      clearTimeout(guard);
+      var j = res.body || {};
+      if (!res.ok || !j.image){
+        throw new Error(j.error || ("الخدمة ردت بكود " + res.status));
+      }
+      img.onload = function(){
+        var secs = ((Date.now() - started) / 1000).toFixed(1);
+        meta.innerHTML = "";
+
+        var l1 = document.createElement("div");
+        l1.appendChild(document.createTextNode("الموديل: "));
+        var m1 = document.createElement("span");
+        m1.className = "ltr"; m1.setAttribute("dir", "ltr");
+        m1.textContent = j.model || "flux";
+        l1.appendChild(m1);
+        meta.appendChild(l1);
+
+        var l2 = document.createElement("div");
+        l2.textContent = "الوقت: " + secs + " ثانية";
+        meta.appendChild(l2);
+
+        if (j.prompt_used && j.translated){
+          var l3 = document.createElement("div");
+          l3.appendChild(document.createTextNode("الوصف اللي اتبعت للموديل: "));
+          var p3 = document.createElement("span");
+          p3.className = "ltr"; p3.setAttribute("dir", "ltr");
+          p3.textContent = j.prompt_used;
+          l3.appendChild(p3);
+          meta.appendChild(l3);
+        }
+        meta.classList.add("on");
+      };
+      img.src = j.image;
+      img.classList.add("on");
+      setBusy(false);
+    }).catch(function(e){
+      clearTimeout(guard);
+      img.classList.remove("on");
+      img.removeAttribute("src");
+      setBusy(false);
+      var msg = (e && e.name === "AbortError")
+        ? "خد وقت أكتر من المسموح. جرّب تاني."
+        : ("الصورة مش وصلت. " + ((e && e.message) ? e.message : "")).trim();
+      showErr(msg);
+    });
+  }
+
+  go.addEventListener("click", generate);
+  input.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") generate();
+  });
+})();
+</script>
+</body>
+</html>
