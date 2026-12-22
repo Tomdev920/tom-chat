@@ -552,7 +552,6 @@ body.shot *{animation:none!important;transition:none!important}
 
   function openChat(firstText){
     clearTimeout(idleTimer);
-    clearTimeout(waveHoldTimer);
     home.hidden = true;
     chat.hidden = false;
     if (!SNAP){
@@ -605,8 +604,6 @@ body.shot *{animation:none!important;transition:none!important}
     if (!v) return;
     chatInput.value = "";
     clearTimeout(bandTimer);
-    clearTimeout(waveHoldTimer);
-    clearTimeout(idleTimer);
     addBubble(v, true);
     respond(v);
     armIdle();
@@ -616,14 +613,10 @@ body.shot *{animation:none!important;transition:none!important}
   chatInput.addEventListener("input", function(){ clearTimeout(idleTimer); });
 
   /* النعاس ساكن؛ التركيز على الإنبوت = الويف، والخروج منه = نعاس */
-  var WAVE_HOLD_MS = 2000;   /* الويف بيكمّل ثانيتين بعد ما الإنبوت يفقد التركيز */
-  var waveHoldTimer = null;
-
   function focusIn(){
     inputFocused = true;
     clearTimeout(idleTimer);
     clearTimeout(bandTimer);
-    clearTimeout(waveHoldTimer);
     if (busy) return;
     if (!chat.hidden) bandState("wave");
     else if (!home.hidden) homeState("wave");
@@ -631,13 +624,9 @@ body.shot *{animation:none!important;transition:none!important}
   function focusOut(){
     inputFocused = false;
     if (busy) return;
-    clearTimeout(waveHoldTimer);
-    waveHoldTimer = setTimeout(function(){
-      if (inputFocused || busy) return;
-      if (!chat.hidden) bandState("sleepy");
-      else if (!home.hidden) homeState("sleepy");
-      armIdle();
-    }, WAVE_HOLD_MS);
+    if (!chat.hidden) bandState("sleepy");
+    else if (!home.hidden) homeState("sleepy");
+    armIdle();
   }
   homeInput.addEventListener("focus", focusIn);
   chatInput.addEventListener("focus", focusIn);
