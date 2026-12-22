@@ -315,9 +315,9 @@ body.shot *{animation:none!important;transition:none!important}
 
   /* نسبة الشخصية جوه فريم كل فيديو (768x1344) — مقاسة من الألفا */
   var FIG = {
-    sleepy: { cx: 0.4983, h: 0.5496, bottomGap: 0.2411 },
-    work:   { cx: 0.5240, h: 0.5347, bottomGap: 0.2431 },
-    wave:   { cx: 0.4968, h: 0.5479, bottomGap: 0.2411 }
+    sleepy: { cx: 0.4983, h: 0.5456, bottomGap: 0.2411 },
+    work:   { cx: 0.5240, h: 0.5218, bottomGap: 0.2431 },
+    wave:   { cx: 0.4968, h: 0.5453, bottomGap: 0.2411 }
   };
 
   /* ---------- الفيديو ---------- */
@@ -358,8 +358,8 @@ body.shot *{animation:none!important;transition:none!important}
       var slot = v.parentNode;
       if (slot !== homeSlot && slot !== bandSlot) continue;
       var img = stillFor(slot);
-      var ok = v.readyState >= 2 && !v.paused && !v.ended;
-      var want = ok ? "none" : "";
+      /* الستيل بيرجع بس لو الفيديو فشل فعلاً — مش لأي غمزة في readyState */
+      var want = v._failed ? "" : "none";
       if (img.style.display !== want) img.style.display = want;
     }
   }
@@ -392,10 +392,14 @@ body.shot *{animation:none!important;transition:none!important}
     fitVideo(slot, v, FIG[kind]);
     stillFor(slot).style.display = "";          /* الستيل ظاهر لحد أول فريم */
     if (v.readyState >= 1){ try { v.currentTime = 0; } catch(e){} }
+    v._failed = false;
+    v._stall = 0;
     var p = v.play();
-    if (p && p.catch) p.catch(function(){ syncStill(); });
+    if (p && p.catch) p.catch(function(){ v._failed = true; syncStill(); });
     clearTimeout(v._wd);
-    v._wd = setTimeout(syncStill, 1200);        /* لو مفيش فريم بعد 1.2ث، الستيل يفضل */
+    v._wd = setTimeout(function(){
+      if (v.parentNode === slot && v.readyState < 2){ v._failed = true; syncStill(); }
+    }, 1200);
     syncStill();
   }
 
@@ -668,16 +672,32 @@ body.shot *{animation:none!important;transition:none!important}
 
   /* ---------- إنقاذ الفيديو: أي فشل أو توقف يرجع الصورة الثابتة ---------- */
   (function(){
-    var evs = ["loadeddata","playing","pause","stalled","waiting","error","emptied","ended","timeupdate","seeked"];
     for (var k in vids){
       var v = vids[k];
-      for (var i = 0; i < evs.length; i++) v.addEventListener(evs[i], syncStill);
+      v.addEventListener("loadeddata", function(){ this._failed = false; syncStill(); });
+      v.addEventListener("playing", function(){ this._failed = false; syncStill(); });
+      v.addEventListener("error", function(){ this._failed = true; syncStill(); });
       v.addEventListener("canplay", function(){
         if (this.parentNode !== homeSlot && this.parentNode !== bandSlot) return;
         if (this.paused){ var p = this.play(); if (p && p.catch) p.catch(function(){}); }
       });
     }
-    setInterval(syncStill, 700);
+    /* ووتش دوج: لو الفيديو المفروض شغال ومفيش فريم بيتقدم، ساعتها بس الستيل يرجع */
+    setInterval(function(){
+      for (var k in vids){
+        var v = vids[k];
+        if (v.style.display !== "block") continue;
+        if (v.parentNode !== homeSlot && v.parentNode !== bandSlot) continue;
+        if (v._failed) continue;
+        if (v.paused){ v._stall = 0; v._lastT = v.currentTime; continue; }
+        if (v.currentTime !== v._lastT){
+          v._lastT = v.currentTime; v._stall = 0;
+        } else {
+          v._stall = (v._stall || 0) + 700;
+          if (v._stall >= 1400 && v.readyState < 2){ v._failed = true; syncStill(); }
+        }
+      }
+    }, 700);
     document.addEventListener("visibilitychange", function(){ if (!document.hidden) resumeClips(); });
     window.addEventListener("pageshow", resumeClips);
     document.addEventListener("pointerdown", resumeClips, true);
