@@ -199,15 +199,15 @@ html.intro #name,html.intro #presence{opacity:0}
     bloom:  [280, 1150],      /* النور بيمتد على شريط الشخصية */
     sheetLight: [640, 1260],  /* وبعدها بينزل على المحادثة كلها */
     glowOut: [820, 1340],
-    drop:   [880, 1380],      /* بينزل من فوق */
-    land:    1380,            /* لحظة اللمس */
-    settle:  1520,            /* الترطيب بعد اللمس */
-    waveIn:  1560,            /* يفتح عينه ويلوّح */
-    waveOut: [3140, 3280],    /* يرجع لوضع النعاس */
-    name:   [3420, 3760],     /* الاسم بيتكتب */
-    pres:   [3660, 3940],
-    dock:   [3800, 4240],     /* الشريط بيطلع من تحت */
-    end:    4460
+    drop:   [1000, 1500],     /* بينزل من مكانه فوق */
+    land:    1500,            /* وصل لمكانه */
+    settle:  1620,            /* استقرار خفيف */
+    waveIn:  1680,            /* يفتح عينه ويلوّح */
+    waveOut: [3200, 3340],    /* يرجع لوضع النعاس */
+    name:   [3480, 3820],     /* الاسم بيتكتب */
+    pres:   [3720, 4000],
+    dock:   [3860, 4300],     /* الشريط بيطلع من تحت */
+    end:    4520
   };
 
   var root = document.documentElement;
@@ -252,7 +252,7 @@ html.intro #name,html.intro #presence{opacity:0}
     place(vidWave, FIGW, 576, 1008);
     still.style.transformOrigin = "50% 50%";
     charH = slot.clientHeight;
-    dropDist = charH + 90;
+    dropDist = 78;
   }
 
   /* ---------- رسم أي لحظة من الخط الزمني ---------- */
@@ -271,20 +271,23 @@ html.intro #name,html.intro #presence{opacity:0}
     veilSheet.style.setProperty("--sy", (-300 + pl * 900).toFixed(1) + "px");
     veilSheet.style.opacity = Math.pow(1 - pl, 0.65).toFixed(3);
 
-    /* ٢) الشخصية بتنزل من فوق وتستقر — الجاذبية بتبطّأ، واللمسة خفيفة */
-    var pf = seg(t, T.drop[0], T.land);
-    var dy = -dropDist * (1 - pf * pf);
+    /* ٢) الشخصية موجودة فوق من أول فريم، وبتنزل بهدوء لمكانها في النص */
+    var pf = inOutSine(seg(t, T.drop[0], T.land));
+    var dy = -dropDist * (1 - pf);
     var lp = seg(t, T.land, T.settle);
     var sy = 1;
     if (lp > 0 && lp < 1){
       var b = Math.sin(Math.PI * lp) * (1 - lp);
-      dy -= b * 7;
-      sy = 1 - 0.05 * b;
-      dy += (charH / 2) * (1 - sy);   /* الرجلين تفضل مكانها */
+      sy = 1 - 0.025 * b;
+      dy += (charH / 2) * (1 - sy);
     }
+    /* في الضلمة هو موجود بس مش منوّر */
+    var br = 0.16 + 0.84 * outCubic(seg(t, 240, 1020));
+    var ft = "brightness(" + br.toFixed(3) + ")";
     var tr = "translate3d(0," + dy.toFixed(2) + "px,0) scale(1," + sy.toFixed(4) + ")";
-    vid.style.transform = tr;      vid.style.opacity = 1;      vid.style.filter = "none";
-    vidWave.style.transform = tr;  still.style.transform = tr;  still.style.opacity = 1; still.style.filter = "none";
+    vid.style.transform = tr;      vid.style.opacity = 1;      vid.style.filter = ft;
+    vidWave.style.transform = tr;  vidWave.style.filter = ft;
+    still.style.transform = tr;    still.style.opacity = 1;    still.style.filter = ft;
 
     /* ٣) بيلوّح — الكليب نفسه اللي التطبيق بيشغّله */
     /* قطع نضيف بين الكليبين — أي دمج بينهم بيبان كشخصيتين */
