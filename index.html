@@ -26,7 +26,7 @@
   --dark:#2A2C22; --olive:#3E4A33; --sage:#6F8A5B;
   --surface:#FFFFFF;
   --band-1:#DFE7D5; --band-2:#D3DFC3; --band-3:#C2D1B1;
-  --band-h:clamp(172px,25%,208px);
+  --band-h:clamp(208px,38%,252px);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -105,8 +105,8 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;width:100%}
 .who.typing i em{background:#C9A227;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.35}}
 
-.band-slot{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
-  height:calc(var(--band-h) - 42px);display:flex;align-items:flex-end;justify-content:center;z-index:3}
+.band-slot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  height:calc(100% - 76px);display:flex;align-items:flex-end;justify-content:center;z-index:3}
 .band-slot img{height:100%;width:auto;display:block;filter:drop-shadow(0 5px 9px rgba(56,64,44,.14))}
 .band-slot img.pop{animation:slotPop .34s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes slotPop{from{opacity:0;transform:translateY(6px) scale(.94)}to{opacity:1;transform:none}}
@@ -314,7 +314,7 @@ body.shot *{animation:none!important;transition:none!important}
   var FIG = {
     sleepy: { cx: 0.5020, h: 0.5446, bottomGap: 0.2411 },
     work:   { cx: 0.5000, h: 0.5347, bottomGap: 0.2431 },
-    wave:   { cx: 0.4960, h: 0.5752, bottomGap: 0.2373 }
+    wave:   { cx: 0.4970, h: 0.5282, bottomGap: 0.2396 }
   };
 
   /* ---------- الفيديو ---------- */
