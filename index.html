@@ -286,7 +286,7 @@ body.shot *{animation:none!important;transition:none!important}
     { text: "مش لاقي حاجة واضحة في كلامك. اكتبلي كلمة أو اتنين عن اللي في دماغك.", react: "angry" }
   ];
 
-  var TYPING_STATES = ["think", "work"];
+  var TYPING_STATES = ["work"];   /* الشغل على كل تكة كتابة — مفيش تبديل مع think */
   var genericIndex = 0, fallbackIndex = 0, missStreak = 0, turnCount = 0;
   var busy = false, idleTimer = null, bandTimer = null;
   var IDLE_MS = 1500;   /* النعاس هو الديفلت — الويف بس لمسة وقت الدخول أو الرد */
@@ -588,7 +588,7 @@ body.shot *{animation:none!important;transition:none!important}
           who.classList.add("typing"); presence.textContent = "بيكتب…";
           var r = node('<div class="typing-row"><div class="b typing"><b></b><b></b><b></b></div></div>');
           r.id = "typingRow"; inner.appendChild(r); scrollDown();
-          bandState("think");
+          bandState("work");
         }
       }
       if (SNAP === "home-sleepy"){ homeState("sleepy"); }
