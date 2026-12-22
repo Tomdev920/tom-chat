@@ -287,7 +287,7 @@ body.shot *{animation:none!important;transition:none!important}
   var TYPING_STATES = ["think", "work"];
   var genericIndex = 0, fallbackIndex = 0, missStreak = 0, turnCount = 0;
   var busy = false, idleTimer = null, bandTimer = null;
-  var IDLE_MS = 12000;
+  var IDLE_MS = 1500;   /* النعاس هو الديفلت — الويف بس لمسة وقت الدخول أو الرد */
 
   var home = document.getElementById("screenHome");
   var chat = document.getElementById("screenChat");
@@ -320,6 +320,7 @@ body.shot *{animation:none!important;transition:none!important}
 
   function mountVideo(slot){
     if (vid.parentNode !== slot) slot.appendChild(vid);
+    if (!slot.clientHeight){ vid.style.display = "none"; requestAnimationFrame(function(){ mountVideo(slot); }); return; }
     vid.style.display = "block";
     fitVideo(slot);
     try { vid.currentTime = vid.currentTime; } catch(e){}
@@ -369,7 +370,7 @@ body.shot *{animation:none!important;transition:none!important}
     void bandImg.offsetWidth;
     if (st === "wave" || st === "laugh" || st === "angry") bandImg.classList.add("pop");
     if (hold){
-      bandTimer = setTimeout(function(){ bandState("wave"); }, hold);
+      bandTimer = setTimeout(function(){ bandState("sleepy"); }, hold);
     }
   }
 
@@ -380,8 +381,9 @@ body.shot *{animation:none!important;transition:none!important}
 
   function armIdle(){
     clearTimeout(idleTimer);
+    if (SNAP) return;
     idleTimer = setTimeout(function(){
-      if (busy) return;
+      if (busy){ armIdle(); return; }
       if (!chat.hidden) bandState("sleepy");
       else if (!home.hidden) homeState("sleepy");
     }, IDLE_MS);
@@ -540,9 +542,10 @@ body.shot *{animation:none!important;transition:none!important}
     if (vid.parentNode === bandSlot) fitVideo(bandSlot);
   });
 
-  /* ---------- أول تحميل ---------- */
-  homeState("wave");
-  bandState("wave");
+  /* ---------- أول تحميل: النعاس هو الديفلت ---------- */
+  homeImg.style.display = "";
+  homeImg.src = IMG.sleepy;
+  bandImg.style.display = "none";
 
   window.addEventListener("load", function(){
     var params = new URLSearchParams(location.search);
@@ -566,9 +569,11 @@ body.shot *{animation:none!important;transition:none!important}
         }
       }
       if (SNAP === "home-sleepy"){ homeState("sleepy"); }
+      if (SNAP === "home-wave"){ homeState("wave"); }
       if (vt){ setTimeout(function(){ try { vid.currentTime = vt; } catch(e){} }, 60); }
       return;
     }
+    homeState("sleepy");
     armIdle();
   });
 })();
