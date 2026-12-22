@@ -165,12 +165,12 @@ html.intro #presence{opacity:0}
 
   var T = {
     on:     220,
-    name:   [1960, 2280],
-    pres:   [2080, 2340],
-    greet:  [2300, 2600],
-    chips:  [2560, 2800],
-    dock:   [2700, 3060],
-    end:    3300
+    name:   [3520, 3840],
+    pres:   [3640, 3900],
+    greet:  [3860, 4160],
+    chips:  [4120, 4360],
+    dock:   [4260, 4620],
+    end:    4820
   };
 
   var root = document.documentElement;
@@ -222,13 +222,13 @@ html.intro #presence{opacity:0}
     else if (t < T.on + 95) f = 1;
     else if (t < T.on + 135) f = 0.78;
     var base = 0.16 * q * f;
-    var warm = inOutSine(seg(t, T.on + 60, T.on + 1680));
+    var warm = inOutSine(seg(t, T.on + 60, T.on + 3180));
     return base + (1 - base) * warm;
   }
 
   function render(t){
     var L = lampOn(t);
-    glow.style.opacity = (0.9 * L * (1 - seg(t, 1500, 2100))).toFixed(3);
+    glow.style.opacity = (0.9 * L * (1 - seg(t, 3300, 3900))).toFixed(3);
     glow.style.transform = "translate(-50%,-50%) scale(" + (0.5 + 1.1 * L).toFixed(3) + ")";
 
     veilBand.style.setProperty("--r", (L * 1000).toFixed(1) + "px");
