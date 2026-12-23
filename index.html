@@ -1138,15 +1138,40 @@ html.intro #screenHome .mark{opacity:0}
           clearTimeout(note._t);
           note._t = setTimeout(function(){ if (note.parentNode) note.parentNode.removeChild(note); }, 4500);
         }
+        /* ملحوظة تحت الرسالة من غير ما نوقف الزرار: بتقول بصراحة إن الصوت
+           اللي بيتكلم ده بديل، مش صوت تومة. */
+        function sayNote(msg){
+          var host = b.parentNode;
+          var note = host.querySelector(".saynote");
+          if (!note){
+            note = document.createElement("div");
+            note.className = "saynote";
+            note.style.cssText = "font-size:11px;color:#8A8272;margin:4px 0 0;direction:rtl;text-align:right";
+            host.appendChild(note);
+          }
+          note.textContent = msg;
+          clearTimeout(note._t);
+          note._t = setTimeout(function(){ if (note.parentNode) note.parentNode.removeChild(note); }, 4500);
+        }
         function speakWithWorker(){
           if (!CAP.speak) return false;
           fetch(API_URL + "/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-toma-key": TOMA_KEY },
-            body: JSON.stringify({ text: text, lang: "ar-EG" })
+            /* engine=groq: صوت تومة (Orpheus، noura) من على الـworker. لو الجهاز
+               أو جروك وقعوا، الـworker بيرجع صوت تاني بنفسه وبيقوله في engine. */
+            body: JSON.stringify({ text: text, lang: "ar-EG", engine: "groq", voice: "noura" })
           }).then(function(r){ return r.json(); }).then(function(j){
             var parts = (j && j.parts && j.parts.length) ? j.parts : (j && j.audio ? [j.audio] : []);
-            if (!parts.length){ speakFail("الصوت مش شغال دلوقتي، جرّب تاني بعد شوية"); return; }
+            var engine = String((j && j.engine) || "");
+            if (!parts.length){
+              sayNote("صوت تومة مش جاي دلوقتي — بسمعك بصوت المتصفح");
+              speakLocal();
+              return;
+            }
+            if (engine && engine !== "groq-orpheus"){
+              sayNote("ده صوت بديل — صوت تومة نفسه مش متاح دلوقتي");
+            }
             var i = 0, stopped = false;
             b.classList.add("on"); b.querySelector("span").textContent = "وقف";
             b._stop = function(){ stopped = true; };
@@ -1162,7 +1187,10 @@ html.intro #screenHome .mark{opacity:0}
               a.play().catch(function(){ speakFail("الصوت مش شغال دلوقتي"); });
             }
             next();
-          }).catch(function(){ speakFail("الصوت مش شغال دلوقتي، جرّب تاني بعد شوية"); });
+          }).catch(function(){
+            sayNote("النت مش راضي يوصل — بسمعك بصوت المتصفح");
+            speakLocal();
+          });
           return true;
         }
         function speakLocal(){
