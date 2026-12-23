@@ -93,6 +93,7 @@ body{background:var(--page);color:var(--ink);min-height:100%;
         <button class="mode" data-mode="cut"><b>1</b><span><span class="tt">قطع مباشر</span><span class="dd">زي اللي شغال دلوقتي: الحركة الجديدة تظهر في نفس الفريم، من غير أي تداخل.</span></span></button>
         <button class="mode" data-mode="fade"><b>2</b><span><span class="tt">تداخل 250ms</span><span class="dd">الحركة القديمة تبهت والتانية تظهر مكانها في ربع ثانية.</span></span></button>
         <button class="mode" data-mode="rise"><b>3</b><span><span class="tt">تداخل + طلوع</span><span class="dd">نفس التداخل، والحركة الجديدة تطلع من تحت شوية (12px) وتستقر.</span></span></button>
+        <button class="mode" data-mode="riseonly"><b>4</b><span><span class="tt">طلوع بدون تداخل</span><span class="dd">الحركة القديمة تتشال في نفس الفريم، والجديدة تطلع من تحت 12px وتستقر — من غير أي بهتان.</span></span></button>
       </div>
       <p class="now">الوضع الشغال: <b id="modeNow">تداخل 250ms</b></p>
 
@@ -208,6 +209,16 @@ function setState(k, instant){
     inL.style.opacity = "1";
     outL.style.opacity = "0";
     whenDone(inL, outL);
+  } else if (m === "riseonly"){
+    /* طلوع بدون تداخل: القديم بيتشال في نفس الفريم، والجديد بيظهر كامل وبيطلع مكانه */
+    inL.style.opacity = "1";
+    inL.style.transform = "translateY(12px) scale(.972)";
+    outL.style.opacity = "0"; outL.style.transform = "none";
+    drop(outL, outL.firstChild);
+    void inL.offsetWidth;
+    inL.style.transition = "transform 300ms cubic-bezier(.2,.85,.3,1)";
+    inL.style.transform = "none";
+    setTimeout(function(){ if (inL.style) inL.style.transition = "none"; }, 340);
   } else {
     inL.style.opacity = "0";
     inL.style.transform = "translateY(12px) scale(.972)";
@@ -237,7 +248,7 @@ CLIPS.forEach(function(c){
   statesBox.appendChild(b);
 });
 
-var MODE_TXT = { cut: ["قطع مباشر","0ms"], fade: ["تداخل 250ms","250ms"], rise: ["تداخل + طلوع","300ms"] };
+var MODE_TXT = { cut: ["قطع مباشر","0ms"], fade: ["تداخل 250ms","250ms"], rise: ["تداخل + طلوع","300ms"], riseonly: ["طلوع بدون تداخل","300ms"] };
 function setMode(m, demo){
   mode = m;
   var btns = document.querySelectorAll(".mode");
