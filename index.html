@@ -272,6 +272,10 @@ body.shot .app{width:360px;height:640px;max-width:none;max-height:none;border-ra
 body.shot *{animation:none!important;transition:none!important}
 
 /* ---------- افتتاحية: النور بيفتح على الرئيسية ---------- */
+/* نسخة الإنترو الأصلية — لو المستخدم طلب رجوع الهالة والفينييت، رجّع القيمتين دول بالظبط:
+   #introVeil background:linear-gradient(180deg,rgba(11,12,8,.82) 0%,rgba(17,19,9,.81) 55%,rgba(21,23,15,.86) 100%);
+   #introGlow background:radial-gradient(circle, rgba(255,252,244,.30) 0%, rgba(248,247,234,.20) 24%, rgba(232,237,220,.11) 44%, rgba(223,231,213,.04) 62%, rgba(223,231,213,0) 80%);
+   (النسخة القديمة كاملة في /downloads/index.2022.html وفي commit 5bf270c) */
 #introVeil,#introGlow{display:none}
 html.intro #introVeil{display:block}
 html.intro #introGlow{display:block}
