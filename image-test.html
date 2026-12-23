@@ -127,6 +127,7 @@
 <script>
 (function(){
   var API = "https://tom-chat-gemini.tom-salawat.workers.dev/image";
+  var TOMA_KEY = "nguaNxiqd8r0LIWI8Suqw8ptz2YesMX5AvMPRGSuBdg";
   var input = document.getElementById("prompt");
   var go = document.getElementById("go");
   var spin = document.getElementById("spin");
@@ -163,7 +164,7 @@
 
     fetch(API, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-toma-key": TOMA_KEY },
       body: JSON.stringify({ prompt: text }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
